@@ -114,6 +114,7 @@ Handler _removeBody(Handler handler) => (request) {
 @sealed
 class Router {
   final _routes = Trie();
+  final _middlewares = <Middleware>[];
   final Handler _notFoundHandler;
 
   /// Creates a new [Router] routing requests to handlers.
@@ -172,6 +173,26 @@ class Router {
     }
   }
 
+  /// Add a middleware to the router.
+  ///
+  /// The middleware will be applied to all routes registered with the router.
+  ///
+  /// **Example**
+  /// ```dart
+  /// final app = Router();
+  /// app.addMiddleware(logRequests());
+  /// ```
+  void addMiddleware(Middleware middleware) => _middlewares.add(middleware);
+
+  /// Get all the paths registered with the router.
+  ///
+  /// **Example**
+  /// ```dart
+  /// final app = Router();
+  /// print(app.getPaths());
+  /// ```
+  List<String> getPaths() => _routes.paths;
+
   /// Route incoming requests to registered handlers.
   ///
   /// This method allows a Router instance to be a [Handler].
@@ -182,6 +203,16 @@ class Router {
       }
       var params = route.match('/${request.url.path}');
       if (params != null) {
+        if (_middlewares.isNotEmpty) {
+          final pipeline = _middlewares.fold(const Pipeline(),
+              (previous, middleware) => previous.addMiddleware(middleware));
+
+          final response = pipeline.addHandler(
+            (req) => route.invoke(req, params),
+          );
+
+          return response(request);
+        }
         final response = await route.invoke(request, params);
         if (response != routeNotFound) {
           return response;

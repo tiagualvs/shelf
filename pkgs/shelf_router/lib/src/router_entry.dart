@@ -104,7 +104,7 @@ final class RouterEntry {
   }
 
   // invoke handler with given request and params
-  Future<Response> invoke(Request request, Map<String, String> params) async {
+  FutureOr<Response> invoke(Request request, Map<String, String> params) async {
     request = request.change(context: {'shelf_router/params': params});
 
     return await _middleware((request) async {

@@ -36,6 +36,8 @@ final class Trie {
   final _root = _TrieNode();
   int _nextIndex = 0;
 
+  List<String> get paths => _root.routes.map((e) => e.route).toList();
+
   /// Adds a route to the trie based on its static prefix.
   void add(
     String verb,
